@@ -551,6 +551,17 @@ await test("character gender is optional and only travels with projected figures
   assert.equal(boardSnapshot(view, "hello-dungeon", { canDirect: false, appearance, looks }).tokens[0].character.gender, undefined);
 });
 
+await test("the viewer's PC keeps its character identity across boards", () => {
+  const appearance = { theme: "night", reducedMotion: false };
+  const snapshot = (patch) => boardSnapshot({ ...view, ...patch }, "hello-dungeon", { canDirect: false, appearance });
+  const pc = view.tokens[0];
+  assert.equal(snapshot({}).myCharacterId, "c1");
+  assert.equal(snapshot({ mapId: "m2", myTokenId: "t2", tokens: [{ ...pc, id: "t2" }] }).myCharacterId, "c1");
+  assert.equal(snapshot({ myTokenId: null }).myCharacterId, undefined);
+  assert.equal(snapshot({ tokens: [{ ...pc, mine: false }] }).myCharacterId, undefined);
+  assert.equal(snapshot({ tokens: [{ ...pc, hidden: true }] }).myCharacterId, undefined);
+});
+
 await test("a walk's first tap is named to the view as its aim, and nothing else is", () => {
   const appearance = { theme: "night", reducedMotion: false };
   assert.equal(boardSnapshot(view, "hello-dungeon", { canDirect: false, appearance }).moveAim, null);

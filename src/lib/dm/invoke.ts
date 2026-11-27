@@ -165,7 +165,11 @@ export function normalizeArgs(
       continue;
     }
     if (key === "enemies") {
-      out.enemies = parseRoster(value);
+      // Structured calls carry sex through to the encounter schema's enum guard.
+      out.enemies = Array.isArray(value) ? value.flatMap(row => {
+        const roster = parseRoster([row]);
+        return roster.map(enemy => ({ ...enemy, ...(row && typeof row === "object" && "sex" in row ? { sex: row.sex } : {}) }));
+      }) : parseRoster(value);
       continue;
     }
     if (key === "targets" && entry.name === "apply_damage") {

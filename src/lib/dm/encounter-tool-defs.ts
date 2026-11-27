@@ -38,6 +38,7 @@ export const startEncounterTool: ToolDef = {
                 description: "In-world display name, to reskin one for this setting.",
               },
               count: { type: "integer", minimum: 1, maximum: 8 },
+              sex: { type: "string", enum: ["Female", "Male"], description: "This individual's sex. If omitted, the server assigns Male/Female once and keeps it stable." },
               cr: {
                 type: "number",
                 description:

@@ -4,6 +4,7 @@ import type { FxEvent } from "@/lib/battlemap/fx-plan";
 import type { TokenIntent } from "@/lib/battlemap/intent";
 import type { PlayerMapView } from "@/lib/battlemap/view-types";
 import type { Gender } from "@/lib/gender";
+import { storedSex, type Sex } from "@/lib/actor-sex";
 import type { Ruler } from "@/lib/battlemap/board-move";
 
 // The board view contract: what the table page posts into an addon's
@@ -52,6 +53,7 @@ export type BoardSnapshotToken = {
   // Null when it is neither (a prop, a bystander the DM put down by hand).
   creature: { type: string; slug: string; cr: number } | null;
   character: { race: string; class: string; gender?: Gender } | null;
+  sex?: Sex;
   // Auras around it, by reach in feet and what they do.
   auras: Array<{ radiusFeet: number; tone: string }>;
 };
@@ -85,6 +87,8 @@ export type BoardSnapshot = {
   turn: { tokenId: string; round: number } | null;
   board: "fight" | "scene";
   myTokenId: string | null;
+  // The viewer's PC identity stays the same when it gets a new map token.
+  myCharacterId?: string;
   reachable: number[];
   // Remaining movement in squares; absent from older hosts.
   budgetLeft?: number;
@@ -147,6 +151,7 @@ export function boardSnapshot(
   },
 ): BoardSnapshot {
   const own = view.addonView && view.addonView.addonId === addonId ? view.addonView : null;
+  const myCharacter = view.tokens.find((token) => token.id === view.myTokenId && token.kind === "pc" && token.mine && !token.hidden);
   const shown = new Set(view.tokens.map((token) => token.id));
   return {
     bridge: BOARD_BRIDGE_VERSION,
@@ -167,6 +172,7 @@ export function boardSnapshot(
       id: token.id,
       kind: token.kind,
       name: token.name,
+      ...(storedSex(token.sex) ? { sex: storedSex(token.sex) } : {}),
       x: token.x,
       y: token.y,
       size: view.tokenFootprint[token.id] ?? 1,
@@ -185,6 +191,7 @@ export function boardSnapshot(
     turn: view.turn,
     board: view.board,
     myTokenId: view.myTokenId,
+    ...(myCharacter?.refId ? { myCharacterId: myCharacter.refId } : {}),
     reachable: view.reachable,
     budgetLeft: view.budgetLeft,
     moveAim: options.moveAim ?? null,

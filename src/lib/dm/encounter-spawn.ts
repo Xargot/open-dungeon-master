@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SEXES, storedSex } from "@/lib/actor-sex";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
 import type { Campaign } from "@/lib/db/campaigns";
 import {
@@ -35,6 +36,7 @@ import { fieldSheetFoes, sheetFoesByName, type SheetFoe, type SheetFoeEntry } fr
 export const enemyRequestSchema = z.object({
   monster: z.string(),
   name: z.string().optional(),
+  sex: z.enum(SEXES).optional(),
   count: z.number().int().min(1).max(8).optional(),
   cr: z.number().min(0).max(30).optional(),
 });
@@ -97,7 +99,7 @@ export function resolveEnemyRequests(
     const displayName =
       request.name?.trim() || match?.reskinName || match?.baseName || request.monster.trim();
     for (let index = 0; index < count; index += 1) {
-      resolved.push({ slug: match?.slug ?? "custom", name: displayName, stats });
+      resolved.push({ slug: match?.slug ?? "custom", name: displayName, stats: { ...stats, sex: request.sex ?? storedSex(npc?.gender) ?? stats.sex } });
     }
   }
   return { resolved };
@@ -134,6 +136,7 @@ export const addEnemiesTool: ToolDef = {
                 description: "In-world display name, to reskin one for this setting.",
               },
               count: { type: "integer", minimum: 1, maximum: 8 },
+              sex: { type: "string", enum: [...SEXES], description: "This individual's sex. If omitted, the server assigns Male/Female once and keeps it stable." },
               cr: {
                 type: "number",
                 description:
@@ -172,7 +175,7 @@ function parseAddArgs(rawArguments: string): z.infer<typeof addArgsSchema> | nul
   if (flat.success) {
     return {
       enemies: [
-        { monster: flat.data.monster, name: flat.data.name, count: flat.data.count, cr: flat.data.cr },
+        { monster: flat.data.monster, name: flat.data.name, sex: flat.data.sex, count: flat.data.count, cr: flat.data.cr },
       ],
       reason: flat.data.reason,
     };

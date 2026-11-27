@@ -504,6 +504,7 @@ latest state when `active` becomes true. Older views may ignore the hint.
   round, turnName,
   board,            // "fight" or "scene"
   myTokenId,
+  myCharacterId,     // optional stable ID of this viewer's own visible PC
   reachable,        // squares this viewer's figure can reach this turn
   moveAim,          // { x, y } a first tap aimed this viewer's walk at, or null
   zones,            // spell areas: [{ id, spell, caster, tone, look, cells, hot, label, untilRound }]
@@ -578,3 +579,7 @@ A board snapshot's optional budgetLeft is remaining movement in squares. The aut
 A separate host message { odm: 1, type: "ruler", mapId, ruler } carries the normal board's current hover or first-tap preview. ruler is null to clear it, otherwise { path: [{ x, y }, ...], label, overBudget }. Paths contain only in-bounds known terrain from this viewer's projection. Draw over-budget previews distinctly. The path is an existing native estimate from the same ruler the normal board uses; it is not movement authority. Continue forwarding tile taps to the host for normal aim/confirmation and server validation.
 
 Ruler updates are separate from snapshots so hovering does not require rebuilding terrain, figures or other expensive scene resources. Ignore messages for other map IDs. This additive message retains bridge version 1; older views may ignore it and older hosts do not send it.
+
+### Enemy and NPC sex
+
+Visible enemy and NPC tokens may include `sex: "Female" | "Male"`, supplied by the server's viewer projection. New enemies snapshot a declared value (optional `sex` on start_encounter/add_enemies entries) or an automatic value derived from their saved ID. Existing enemies and unspecified NPCs use the same stable ID assignment without rewriting records. A linked NPC's existing declared Male/Female value takes priority; an ad hoc display name alone is not a link to the cast. A refresh, rename or turn change never rerolls the automatic value. PCs retain `character.gender`; props receive no automatic sex. An older host may omit sex, so retain ordinary model fallback. This cosmetic field changes no combat rules or visibility permissions; hidden actors still never enter a player's snapshot.

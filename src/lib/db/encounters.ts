@@ -10,6 +10,7 @@ import { normalizeSides, type SideExceptions } from "@/lib/dm/combat-sides-logic
 import { getSheetById, patchSheet } from "@/lib/db/sheets";
 import { noteDominationShift } from "@/lib/db/side-watch";
 import { publishPersisted } from "@/lib/events";
+import { actorSex } from "@/lib/actor-sex";
 
 // Server-authoritative combat state. Enemy HP lives here and changes ONLY
 // through the encounter tools; the AI DM narrates from tool results, never
@@ -451,7 +452,7 @@ export function insertEnemy(input: {
       input.initiative,
       input.stats.cr,
       input.stats.xp,
-      JSON.stringify(input.stats),
+      JSON.stringify({ ...input.stats, sex: actorSex(id, input.stats.sex) }),
       now,
       now,
     );
