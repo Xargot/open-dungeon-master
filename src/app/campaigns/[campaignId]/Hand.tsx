@@ -683,8 +683,20 @@ function HandInner({
     const close = { id: "panel-close" as const, label: "Close", disabled: null };
     if (boardSwap) return { title: `Replace ${boardSwap.current}?`, lines: [`Casting ${boardSwap.next} ends concentration on ${boardSwap.current} and its effects. Keep it to spend nothing.`], controls: [{ id: "hand-confirm", label: `Cast ${boardSwap.next}`, disabled: null }, { id: "hand-keep", label: `Keep ${boardSwap.current}`, disabled: null }, close] };
     if (boardChoices) {
-      const matches = cards.filter(card => card.intent.card === (boardChoices === "attack" ? "attack" : "spell"));
-      return { title: boardChoices === "attack" ? "Choose a weapon" : "Choose a spell", lines: ["Choose the action, then its target and options. Nothing is sent until you play it.", ...(!matches.length ? ["No matching cards are available yet; spell details may still be loading."] : []), ...(notice ? [notice] : [])], controls: [{ id: "hand-card", label: boardChoices === "attack" ? "Weapon" : "Spell", disabled: null, options: matches.map(card => ({ value: card.id, label: `${card.name} · ${card.cost}${card.resource ? ` · ${card.resource}` : ""}${card.dice ? ` · ${card.dice}` : ""}`, disabled: card.disabled })) }, close] };
+      const attack = boardChoices === "attack";
+      const matches = cards.filter(card => !card.disabled && !card.spent && !card.compose &&
+        (attack ? card.intent.card === "attack" : card.intent.card === "spell" && !card.fromItem));
+      const levels = attack ? [0] : [...new Set(matches.map(card => card.level ?? 0))].sort((a, b) => a - b);
+      const controls = levels.flatMap(level => {
+        const group = attack ? matches : matches.filter(card => (card.level ?? 0) === level);
+        if (!group.length) return [];
+        return [{ id: "hand-card" as const, label: attack ? "Attack" : level === 0 ? "Cantrips" : `Level ${level}`,
+          disabled: null, options: group.map(card => ({ value: card.id,
+            label: `${card.name} · ${card.cost}${card.resource ? ` · ${card.resource}` : ""}${card.dice ? ` · ${card.dice}` : ""}`, disabled: null })) }];
+      });
+      return { title: attack ? "Choose an attack" : "Choose a spell",
+        lines: [...(!matches.length ? [attack ? "No attacks are available right now." : "No spells are available right now."] : []), ...(notice ? [notice] : [])],
+        controls: [...controls, close] };
     }
     if (!picked) return null;
     const option = (value: string, label: string, disabled: string | null = null) => ({ value, label, disabled });

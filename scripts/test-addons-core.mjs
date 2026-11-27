@@ -26,6 +26,15 @@ const fsp = await import("node:fs/promises");
 const nodePath = (await import("node:path")).default;
 const { cleanSettings, effectiveSettings, missingRequiredSettings, setupSettingKeys, downloadApplies } = await import("../src/lib/addons/settings.ts");
 const { boardSnapshot, boardRuler, boardFx, readViewMessage, fileForRequest, createAnchorStore, offeredBoardControl, nativeBoardHud } = await import("../src/lib/addons/board-bridge.ts");
+{
+  const cantrips = { id: "hand-card", disabled: null, options: [{ value: "fire-bolt", disabled: null }] };
+  const levelOne = { id: "hand-card", disabled: null, options: [{ value: "shield", disabled: "No slots" }, { value: "bless", disabled: null }] };
+  const hud = { panel: { controls: [cantrips, levelOne] }, controls: [], pending: false };
+  assert.equal(offeredBoardControl(hud, "hand-card", "bless"), levelOne);
+  assert.equal(offeredBoardControl(hud, "hand-card", "shield"), null);
+  assert.equal(offeredBoardControl(hud, "hand-card", "unknown"), null);
+}
+
 const { nativeFilePacket, nativeFileUrls } = await import("../src/lib/addons/native-board-client.ts");
 const { normalizeMapAddonView } = await import("../src/lib/addons/map-view.ts");
 const { withManifestDefaults } = await import("../src/lib/addons/import-defaults.ts");

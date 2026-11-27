@@ -25,7 +25,14 @@ const alert = element('[role="alertdialog"]', { x: 10, y: 20, width: 30, height:
 const banner = element(".session-banner", { x: 20, y: 0, width: 60, height: 12 });
 const names = element('[role="listbox"]', { x: 50, y: 60, width: 30, height: 30 });
 const status = element('[role="status"]', { x: 5, y: 5, width: 10, height: 10 });
-const page = [alert, banner, names, status];
+const suppressedToggle = element('[data-native-board-occluder]', { x: 70, y: 20, width: 20, height: 20 });
+const suppressedBanner = element(".session-banner", { x: 1, y: 60, width: 30, height: 12 });
+const dialog = element('[role="dialog"]', { x: 5, y: 25, width: 20, height: 20 });
+let suppressed = true;
+for (const control of [suppressedToggle, suppressedBanner]) {
+  control.closest = (selector) => suppressed && selector.includes("aria-hidden") ? {} : null;
+}
+const page = [alert, banner, names, status, suppressedToggle, suppressedBanner, dialog];
 
 const listeners = new Map();
 const frame = { getBoundingClientRect: () => ({ x: 0, y: 0, width: 100, height: 100 }), toggleAttribute() {}, contentWindow: { postMessage() {} } };
@@ -45,6 +52,8 @@ globalThis.MutationObserver = class { observe() {} disconnect() {} };
 globalThis.requestAnimationFrame = () => 1;
 globalThis.cancelAnimationFrame = () => {};
 
+let mutation;
+globalThis.MutationObserver = class { constructor(fn) { mutation = fn; } observe() {} disconnect() {} };
 let layout;
 let receive;
 const api = { open: async () => ({ id: "test" }), subscribe: (_id, fn) => ((receive = fn), () => {}), layout: (_id, data) => (layout = data), send() {}, close: async () => {} };
@@ -54,8 +63,8 @@ assert(receive, "native board opened");
 receive({ odm: 1, type: "ready" });
 assert.deepEqual(
   layout.occlusions,
-  [alert.box, banner.box, names.box],
-  "the X-card's pause, a table break's banner and the @ menu stay above the native board; a bare status line does not cut it",
+  [alert.box, banner.box, names.box, dialog.box],
+  "the X-card's pause, a table break's banner and the @ menu stay above the native board; a bare status line and controls suppressed by a modal do not cut it",
 );
 
 // The banner slides in: measured as it mounts, it is measured again when its
@@ -64,6 +73,11 @@ banner.box = { x: 20, y: 8, width: 60, height: 12 };
 assert.ok(listeners.has("animationend") && listeners.has("transitionend"), "the end of an entrance is heard");
 listeners.get("animationend")();
 assert.deepEqual(layout.occlusions[1], banner.box, "re-measured where its entrance left it");
+
+suppressed = false;
+mutation();
+assert.deepEqual(layout.occlusions, [alert.box, banner.box, names.box, suppressedToggle.box, suppressedBanner.box, dialog.box],
+  "the same controls reserve their rectangles again when the modal releases them");
 
 detach();
 assert.ok(!listeners.has("animationend") && !listeners.has("transitionend"), "nothing is heard once the view is gone");
